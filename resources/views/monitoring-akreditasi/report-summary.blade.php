@@ -25,6 +25,12 @@
                     $value = is_array($value) ? implode(', ', array_filter($value, $filled)) : $value;
                 @endphp
                 @continue(($withoutTraining && $number >= 10 && $number <= 23) || !$filled($value))
+                @php
+                    if ($question->tipe_pertanyaan === 'integer' && is_numeric($value)) {
+                        // Numeric answers share a DECIMAL column, including whole-number counts.
+                        $value = preg_replace('/\.0+$/', '', (string) $value);
+                    }
+                @endphp
                 <div class="col-md-6">
                     <div class="border rounded p-3 h-100">
                         <strong><span class="text-primary">{{ $code === 'has_training' ? 'Penyaring:' : $code . '.' }}</span> {{ $question->pertanyaan ?? 'Pertanyaan ' . $code }}</strong>

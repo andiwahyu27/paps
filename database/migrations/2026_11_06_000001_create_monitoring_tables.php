@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -32,20 +33,27 @@ return new class extends Migration
             $table->index(['profile_id', 'jenis_pengajuan_id']);
         });
 
-        if (!Schema::hasTable('monitoring_reports')) Schema::create('monitoring_reports', function (Blueprint $table) {
-            $table->id();
-            $table->uuid('uuid')->unique();
-            $table->unsignedBigInteger('profile_id');
-            $table->unsignedBigInteger('jenis_pengajuan_id');
-            $table->unsignedSmallInteger('report_year');
-            $table->string('status', 30)->default('draft');
-            $table->unsignedInteger('edit_version')->default(1);
-            $table->unsignedInteger('submitted_version')->nullable();
-            $table->unsignedBigInteger('updated_by')->nullable();
-            $table->timestamps();
-            $table->unique(['profile_id', 'jenis_pengajuan_id', 'report_year']);
-            $table->index(['report_year', 'status']);
-        });
+        if (!Schema::hasTable('monitoring_reports')) {
+            Schema::create('monitoring_reports', function (Blueprint $table) {
+                $table->id();
+                $table->uuid('uuid')->unique();
+                $table->unsignedBigInteger('profile_id');
+                $table->unsignedBigInteger('jenis_pengajuan_id');
+                $table->unsignedSmallInteger('report_year');
+                $table->string('status', 30)->default('draft');
+                $table->unsignedInteger('edit_version')->default(1);
+                $table->unsignedInteger('submitted_version')->nullable();
+                $table->unsignedBigInteger('updated_by')->nullable();
+                $table->timestamps();
+                $table->unique(['profile_id', 'jenis_pengajuan_id', 'report_year'], 'mon_rep_prof_prog_year_uq');
+                $table->index(['report_year', 'status']);
+            });
+        } else {
+            // A failed MySQL DDL may leave the table present without its indexes.
+            $this->ensureIndex('monitoring_reports', 'monitoring_reports_uuid_unique', ['uuid'], true);
+            $this->ensureIndex('monitoring_reports', 'mon_rep_prof_prog_year_uq', ['profile_id', 'jenis_pengajuan_id', 'report_year'], true);
+            $this->ensureIndex('monitoring_reports', 'monitoring_reports_report_year_status_index', ['report_year', 'status']);
+        }
 
         if (!Schema::hasTable('monitoring_report_versions')) Schema::create('monitoring_report_versions', function (Blueprint $table) {
             $table->id();
@@ -67,5 +75,21 @@ return new class extends Migration
         Schema::dropIfExists('monitoring_reports');
         Schema::dropIfExists('monitoring_accreditations');
         Schema::dropIfExists('monitoring_profile_maps');
+    }
+
+    private function ensureIndex(string $tableName, string $indexName, array $columns, bool $unique = false): void
+    {
+        if (DB::select("SHOW INDEX FROM `{$tableName}` WHERE Key_name = ?", [$indexName])) {
+            return;
+        }
+
+        Schema::table($tableName, function (Blueprint $table) use ($columns, $indexName, $unique) {
+            if ($unique) {
+                $table->unique($columns, $indexName);
+                return;
+            }
+
+            $table->index($columns, $indexName);
+        });
     }
 };
