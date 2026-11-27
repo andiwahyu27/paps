@@ -8,15 +8,25 @@
         </div>
         <p id="global-report-url-status" role="status" class="small mb-2" hidden></p>
         @if (!$globalPeriod)
-            <p class="text-muted">Periode tujuan link global belum ditetapkan.</p>
+            <p class="text-warning">Status: link pelaporan global tidak aktif. URL tetap dapat disalin.</p>
+        @else
+            <p class="text-success">Status: link global menuju periode {{ $globalPeriod->report_year }}.</p>
         @endif
-        <form method="POST" action="{{ route('monitoring-evaluasi.period.save') }}" class="row g-3 align-items-end">
+        @if ($editingPeriod)
+            <div class="alert alert-info d-flex justify-content-between align-items-center" id="period-edit-heading" tabindex="-1">
+                <span>Mengedit periode {{ $editingPeriod->report_year }}</span>
+                <a href="{{ route('monitoring-evaluasi') }}" class="btn btn-sm btn-outline-secondary">Batal Edit</a>
+            </div>
+        @endif
+        <form method="POST" action="{{ route('monitoring-evaluasi.period.save') }}" class="row g-3 align-items-end" id="period-form">
             @csrf
+            @if ($editingPeriod)<input type="hidden" name="edit_period_id" value="{{ $editingPeriod->id }}">@endif
             <div class="col-md-2">
                 <label for="period-year" class="form-label">Tahun</label>
                 <input type="number" id="period-year" name="report_year" min="2020" max="9999" class="form-control"
-                    value="{{ old('report_year', $editingPeriod?->report_year ?? $year) }}" required>
+                    value="{{ old('report_year', $editingPeriod?->report_year ?? $year) }}" {{ $editingPeriod ? 'readonly' : '' }} required>
                 @error('report_year')<div class="text-danger small">{{ $message }}</div>@enderror
+                @error('edit_period_id')<div class="text-danger small">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-3">
                 <label for="period-opens" class="form-label">Buka (WIB)</label>
@@ -32,11 +42,13 @@
             </div>
             <div class="col-md-auto">
                 <div class="form-check mb-2">
-                    <input type="checkbox" class="form-check-input" name="activate" id="period-activate" value="1" {{ old('activate') ? 'checked' : '' }}>
+                    <input type="hidden" name="activate" value="0">
+                    <input type="checkbox" class="form-check-input" name="activate" id="period-activate" value="1" {{ old('activate', $editingPeriod && $editingPeriod->id === $globalPeriod?->id ? '1' : '0') == '1' ? 'checked' : '' }}>
                     <label class="form-check-label" for="period-activate">Jadikan tujuan link global</label>
                 </div>
                 @error('activate')<div class="text-danger small">{{ $message }}</div>@enderror
             </div>
+            <div class="col-12"><small class="text-muted">Lepas centang lalu simpan untuk menonaktifkan link global pada periode ini. Jadwal dan laporan tetap tersimpan.</small></div>
             <div class="col-md-auto">
                 <button class="btn btn-primary">Simpan Periode</button>
             </div>
@@ -54,7 +66,7 @@
                                 <td>{{ $period->opens_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
                                 <td>{{ $period->closes_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
                                 <td>{{ ['upcoming' => 'Belum buka', 'open' => 'Terbuka', 'closed' => 'Ditutup'][$period->stateAt(now())] }}</td>
-                                <td><a href="{{ route('monitoring-evaluasi', ['periode' => $period->report_year]) }}">Atur</a></td>
+                                <td><a href="{{ route('monitoring-evaluasi', ['periode' => $period->report_year]) }}#period-form">Edit Periode</a></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -64,6 +76,9 @@
     </div>
 </div>
 <script>
+    @if ($editingPeriod)
+    document.getElementById('period-edit-heading').focus({preventScroll: true});
+    @endif
     document.getElementById('copy-global-report-url').addEventListener('click', async () => {
         const input = document.getElementById('global-report-url');
         const status = document.getElementById('global-report-url-status');

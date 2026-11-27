@@ -83,12 +83,14 @@ class SekretariatController extends Controller
 
     public function loginPengguna($id)
     {
+        abort_if(session()->has('original_user_id'), 403);
         try {
             $dataUser = User::find($id);
 
             if ($dataUser) {
                 session(['original_user_id' => auth()->id()]); // Simpan user asli
                 Auth::loginUsingId($id);
+                session()->regenerate();
                 return redirect()->route('home')->with("success", 'Sukses Login Sebagai ' . $dataUser->name);
             } else {
                 return redirect()->back()->with('error', 'Data User Tidak Ditemukan!');
@@ -104,9 +106,16 @@ class SekretariatController extends Controller
             $originalUserId = session('original_user_id');
 
             if ($originalUserId) {
-                Auth::loginUsingId($originalUserId); // Login kembali ke user asli
-                session()->forget('original_user_id'); // Hapus dari session
-                return redirect()->route('home')->with('success', 'Berhasil kembali ke akun asli');
+                $returnToMonev = session('impersonation_return') === 'monitoring-evaluasi';
+                $original = User::find($originalUserId);
+                if (!$original || ($returnToMonev && (int) $original->role !== 2)) {
+                    session()->forget(['original_user_id', 'impersonation_return']);
+                    return redirect()->route('home')->with('error', 'Akun asli tidak tersedia atau tidak berhak mengakses sekretariat.');
+                }
+                Auth::login($original);
+                session()->regenerate();
+                session()->forget(['original_user_id', 'impersonation_return']);
+                return redirect()->route($returnToMonev ? 'monitoring-evaluasi' : 'home')->with('success', 'Berhasil kembali ke akun asli');
             } else {
                 return redirect()->back()->with('error', 'Tidak ada session pengguna sebelumnya!');
             }

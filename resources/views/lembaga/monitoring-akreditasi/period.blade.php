@@ -6,7 +6,7 @@
         <div class="card-body">
             <h1 class="h4">Pelaporan Monitoring Akreditasi PSTK {{ $period?->report_year }}</h1>
             @if (!$period)
-                <p>Sekretariat belum menetapkan periode pelaporan.</p>
+                <p>Link pelaporan global sedang tidak aktif. Hubungi sekretariat untuk informasi periode pelaporan.</p>
             @elseif ($state === 'upcoming')
                 <p>Pelaporan dibuka pada {{ $period->opens_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB.</p>
             @elseif ($state === 'closed')

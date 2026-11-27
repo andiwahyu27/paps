@@ -29,9 +29,15 @@
 </head>
 <body>
     <header class="monitoring-public-header py-3">
-        <div class="container-xxl d-flex align-items-center gap-2">
+        <div class="container-xxl d-flex align-items-center gap-2 flex-wrap">
             <span class="monitoring-public-brand fw-bold">PAPS</span>
             <span class="text-muted">Monitoring Akreditasi PSTK</span>
+            @if (session()->has('original_user_id'))
+                <form method="POST" action="{{ route('back.to.reality') }}" class="ms-auto">
+                    @csrf
+                    <button class="btn btn-sm btn-outline-primary" type="submit">Kembali ke Akun Sekretariat</button>
+                </form>
+            @endif
         </div>
     </header>
     <main>@yield('content')</main>

@@ -17,11 +17,19 @@ class MonitoringAkreditasiController extends Controller
     public function __construct(MonitoringReportService $service)
     {
         $this->service = $service;
-        $this->middleware(['auth', 'is.lembaga']);
+        $this->middleware('auth');
+        $this->middleware('is.lembaga')->except('global');
     }
 
     public function global()
     {
+        abort_unless(in_array((int) auth()->user()->role, [2, 4], true), 403);
+        if ((int) auth()->user()->role === 2) {
+            $profiles = Profile::with(['pic' => fn ($query) => $query->where('role', 4)->select('id', 'id_profile', 'name', 'email')])
+                ->orderBy('nama_lembaga')->get(['id', 'nama_lembaga']);
+            return response()->view('sekretariat.monitoring-akses-lembaga', compact('profiles'))
+                ->header('Cache-Control', 'no-store, private');
+        }
         $period = MonitoringReportingPeriod::global();
         $at = now();
         $state = $period?->stateAt($at);

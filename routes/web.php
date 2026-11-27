@@ -14,6 +14,7 @@ use App\Http\Controllers\TtdController;
 use App\Http\Controllers\TtdSidangController;
 use App\Http\Controllers\MonitoringAkreditasiController;
 use App\Http\Controllers\MonitoringSekretariatController;
+use App\Http\Controllers\MonitoringAksesLembagaController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -70,6 +71,7 @@ Route::prefix('monitoring-akreditasi-pstk')->name('monitoring-akreditasi.')->gro
 
 Route::get('/monitoring-evaluasi', [MonitoringSekretariatController::class, 'index'])->name('monitoring-evaluasi');
 Route::post('/monitoring-evaluasi/periode', [MonitoringSekretariatController::class, 'savePeriod'])->name('monitoring-evaluasi.period.save');
+Route::post('/monitoring-evaluasi/akses-lembaga', [MonitoringAksesLembagaController::class, 'store'])->name('monitoring-evaluasi.akses-lembaga');
 Route::get('/monitoring-evaluasi/export', [MonitoringSekretariatController::class, 'exportFiltered'])->middleware(['auth','is.sekretariat'])->name('monitoring-evaluasi.export-filtered');
 Route::get('/monitoring-evaluasi/{report}', [MonitoringSekretariatController::class, 'show'])->name('monitoring-evaluasi.detail');
 Route::delete('/monitoring-evaluasi/{report}', [MonitoringSekretariatController::class, 'destroy'])->name('monitoring-evaluasi.delete');
@@ -78,7 +80,7 @@ Route::post('/monitoring-evaluasi/{profile}/{program}/{year}/link', [MonitoringS
 Route::put('/monitoring-evaluasi/link/{link}/expiry', [MonitoringSekretariatController::class, 'updateLinkExpiry'])->middleware(['auth','is.sekretariat'])->name('monitoring-evaluasi.link.expiry');
 Route::delete('/monitoring-evaluasi/link/{link}', [MonitoringSekretariatController::class, 'deleteLink'])->middleware(['auth','is.sekretariat'])->name('monitoring-evaluasi.link.delete');
 Route::post('/monitoring-evaluasi/{report}/link/regenerate', [MonitoringSekretariatController::class, 'regenerateLink'])->middleware(['auth','is.sekretariat'])->name('monitoring-evaluasi.link.regenerate');
-Route::post('/back-to-reality', [SekretariatController::class, 'backToReality'])->name('back.to.reality');
+Route::post('/back-to-reality', [SekretariatController::class, 'backToReality'])->middleware('auth')->name('back.to.reality');
 
 // Public routes - dapat diakses tanpa login
 Route::get('/ttd', [TtdController::class, 'index'])->name('ttd.public');

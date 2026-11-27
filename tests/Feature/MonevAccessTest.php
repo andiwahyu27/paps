@@ -478,6 +478,91 @@ class MonevAccessTest extends TestCase
         $this->assertSame('Jawaban awal', $report->versions()->first()->answers[24]);
     }
 
+    public function test_period_edit_can_deactivate_without_changing_other_periods_and_preserves_invalid_input(): void
+    {
+        $secretariat = User::create(['name' => 'Sekretariat', 'role' => 2]);
+        $this->actingAs($secretariat);
+        $schedule = ['report_year' => 2026, 'opens_at' => '2026-11-11T08:00', 'closes_at' => '2026-11-11T16:00'];
+        $this->post(route('monitoring-evaluasi.period.save'), $schedule + ['activate' => '1'])->assertSessionHasNoErrors();
+        $period = \App\Models\MonitoringReportingPeriod::global();
+        $this->get(route('monitoring-evaluasi', ['periode' => 2026]))->assertOk()
+            ->assertSeeText('Mengedit periode 2026')->assertSeeText('Edit Periode')
+            ->assertSee('id="period-activate" value="1" checked', false);
+
+        $this->post(route('monitoring-evaluasi.period.save'), array_replace($schedule, [
+            'edit_period_id' => $period->id, 'activate' => '0', 'closes_at' => '2026-11-10T16:00',
+        ]))->assertSessionHasErrors('closes_at');
+        $this->get(route('monitoring-evaluasi', ['periode' => 2026]))->assertOk()
+            ->assertSee('value="2026-11-10T16:00"', false)
+            ->assertDontSee('id="period-activate" value="1" checked', false);
+
+        $this->post(route('monitoring-evaluasi.period.save'), $schedule + [
+            'edit_period_id' => $period->id, 'activate' => '0',
+        ])->assertSessionHasNoErrors();
+        $this->assertNull(\App\Models\MonitoringReportingPeriod::global());
+        $this->actingAs(User::create(['name' => 'PIC', 'role' => 4]))
+            ->get(route('monitoring-akreditasi.global'))->assertOk()->assertSeeText('Link pelaporan global sedang tidak aktif');
+
+        $this->actingAs($secretariat);
+        $this->post(route('monitoring-evaluasi.period.save'), array_replace($schedule, ['report_year' => 2025, 'activate' => '1']))->assertSessionHasNoErrors();
+        $this->post(route('monitoring-evaluasi.period.save'), $schedule + ['edit_period_id' => $period->id, 'activate' => '0'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(2025, \App\Models\MonitoringReportingPeriod::global()->report_year);
+        $this->post(route('monitoring-evaluasi.period.save'), array_replace($schedule, [
+            'report_year' => 2027, 'edit_period_id' => $period->id, 'activate' => '0',
+        ]))->assertSessionHasErrors('report_year');
+        $this->assertDatabaseMissing('monitoring_reporting_periods', ['report_year' => 2027]);
+    }
+
+    public function test_secretariat_selects_a_pic_only_after_post_and_returns_to_monitoring(): void
+    {
+        DB::table('tb_profile_lembagas')->insert([
+            ['id' => 1, 'nama_lembaga' => 'Lembaga Satu'],
+            ['id' => 2, 'nama_lembaga' => 'Tanpa PIC'],
+        ]);
+        $secretariat = User::create(['name' => 'Sekretariat', 'role' => 2]);
+        $member = $this->member(1);
+        $other = User::create(['name' => 'Admin', 'role' => 1, 'id_profile' => 1]);
+        $url = route('monitoring-akreditasi.global');
+        $post = route('monitoring-evaluasi.akses-lembaga');
+
+        $this->get($url)->assertRedirect(route('login'))->assertSessionHas('url.intended', $url);
+        $this->actingAs($other)->get($url)->assertForbidden();
+        $this->actingAs($secretariat)->get($url)->assertOk()
+            ->assertSeeText('Akses sebagai Lembaga')->assertSeeText('Belum ada akun PIC lembaga')
+            ->assertSeeText('Pilih Akun Lembaga');
+        $this->assertAuthenticatedAs($secretariat);
+        $this->assertFalse(session()->has('original_user_id'));
+
+        $this->post($post, ['profile_id' => 2, 'user_id' => $member->id])->assertSessionHasErrors('user_id');
+        $this->get($url)->assertOk()->assertSee('value="2"', false);
+        $this->post($post, ['profile_id' => 1, 'user_id' => $other->id])->assertSessionHasErrors('user_id');
+        $this->assertAuthenticatedAs($secretariat);
+        $this->post($post, ['profile_id' => 1, 'user_id' => $member->id])->assertRedirect($url);
+        $this->assertAuthenticatedAs($member);
+        $this->assertSame($secretariat->id, session('original_user_id'));
+        $this->get($url)->assertOk()->assertSeeText('Kembali ke Akun Sekretariat');
+        $this->post(route('back.to.reality'))->assertRedirect(route('monitoring-evaluasi'));
+        $this->assertAuthenticatedAs($secretariat);
+        $this->assertFalse(session()->has('original_user_id'));
+        $this->actingAs($member)->post($post, ['profile_id' => 1, 'user_id' => $member->id])->assertForbidden();
+    }
+
+    public function test_legacy_impersonation_still_returns_home_and_cannot_replace_an_existing_origin(): void
+    {
+        $secretariat = User::create(['name' => 'Sekretariat', 'role' => 2]);
+        $member = $this->member(1);
+        $this->actingAs($secretariat)->get(route('pengguna.login', $member->id))->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($member);
+        $this->assertSame($secretariat->id, session('original_user_id'));
+        $this->post(route('back.to.reality'))->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($secretariat);
+
+        $this->withSession(['original_user_id' => $member->id]);
+        $this->get(route('pengguna.login', $member->id))->assertForbidden();
+        $this->assertAuthenticatedAs($secretariat);
+    }
+
     private function report(): MonitoringReport
     {
         DB::table('tb_profile_lembagas')->insert([

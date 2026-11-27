@@ -54,7 +54,9 @@ class MonitoringSekretariatController extends Controller
         }
         $periods = MonitoringReportingPeriod::orderByDesc('report_year')->get();
         $globalPeriod = MonitoringReportingPeriod::global();
-        $editingPeriod = $periods->firstWhere('report_year', $request->query('periode'));
+        $editingPeriod = $request->old('edit_period_id')
+            ? $periods->firstWhere('id', (int) $request->old('edit_period_id'))
+            : $periods->firstWhere('report_year', $request->query('periode'));
         $reportYears = $periods->pluck('report_year')->merge(range(now()->year, 2020))->unique()->sortDesc();
 
         return view('sekretariat.monitoring-evaluasi', compact(
@@ -69,20 +71,40 @@ class MonitoringSekretariatController extends Controller
             'opens_at' => 'required|date_format:Y-m-d\TH:i',
             'closes_at' => 'required|date_format:Y-m-d\TH:i|after:opens_at',
             'activate' => 'sometimes|boolean',
+            'edit_period_id' => 'nullable|integer|exists:monitoring_reporting_periods,id',
         ]);
 
-        DB::transaction(function () use ($data) {
-            MonitoringReportingPeriod::settings()->lockForUpdate()->first();
-            $period = MonitoringReportingPeriod::updateOrCreate(['report_year' => $data['report_year']], [
+        if (!empty($data['edit_period_id'])) {
+            $editing = MonitoringReportingPeriod::findOrFail($data['edit_period_id']);
+            if ($editing->report_year !== (int) $data['report_year']) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'report_year' => 'Tahun periode yang diedit tidak boleh diubah.',
+                ]);
+            }
+        }
+
+        $outcome = DB::transaction(function () use ($data) {
+            $settings = MonitoringReportingPeriod::settings()->lockForUpdate()->first();
+            $period = !empty($data['edit_period_id'])
+                ? MonitoringReportingPeriod::findOrFail($data['edit_period_id'])
+                : MonitoringReportingPeriod::firstOrNew(['report_year' => $data['report_year']]);
+            $period->fill([
                 'opens_at' => CarbonImmutable::parse($data['opens_at'], 'Asia/Jakarta')->utc()->toDateTimeString(),
                 'closes_at' => CarbonImmutable::parse($data['closes_at'], 'Asia/Jakarta')->utc()->toDateTimeString(),
             ]);
+            $period->save();
             if ($data['activate'] ?? false) {
                 MonitoringReportingPeriod::settings()->update(['period_id' => $period->id]);
+                return 'Tujuan link global berhasil diaktifkan untuk periode ' . $period->report_year . '.';
             }
+            if ($settings?->period_id == $period->id) {
+                MonitoringReportingPeriod::settings()->update(['period_id' => null]);
+                return 'Periode berhasil disimpan dan tujuan link global dinonaktifkan.';
+            }
+            return 'Jadwal periode pelaporan berhasil disimpan.';
         }, 3);
 
-        return redirect()->route('monitoring-evaluasi')->with('success', 'Periode pelaporan berhasil disimpan.');
+        return redirect()->route('monitoring-evaluasi')->with('success', $outcome);
     }
 
     private function filteredReports(Request $request)
