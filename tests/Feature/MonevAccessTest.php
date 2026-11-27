@@ -558,7 +558,11 @@ class MonevAccessTest extends TestCase
         $this->actingAs($other)->get($url)->assertForbidden();
         $this->actingAs($secretariat)->get($url)->assertOk()
             ->assertSeeText('Akses sebagai Lembaga')->assertSeeText('Belum ada akun PIC lembaga')
-            ->assertSeeText('Pilih Akun Lembaga');
+            ->assertSeeText('Pilih Akun Lembaga')
+            ->assertSee('id="saran-lembaga-monev"', false)
+            ->assertSee('data-profile-id="1"', false)
+            ->assertSee('name="profile_id" id="profil-lembaga-monev" type="hidden"', false)
+            ->assertDontSee('<select name="profile_id"', false);
         $this->assertAuthenticatedAs($secretariat);
         $this->assertFalse(session()->has('original_user_id'));
 
