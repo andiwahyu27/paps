@@ -68,12 +68,15 @@
                                 <td>{{ ['upcoming' => 'Belum buka', 'open' => 'Terbuka', 'closed' => 'Ditutup'][$period->stateAt(now())] }}</td>
                                 <td>
                                     <div class="d-flex flex-wrap gap-1">
-                                        <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#lihat-periode-{{ $period->id }}" aria-label="Lihat periode {{ $period->report_year }}">
+                                        <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#modalAksesLembaga" aria-label="Lihat link global sebagai lembaga">
                                             <i class="bx bx-show" aria-hidden="true"></i> Lihat
                                         </button>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('monitoring-evaluasi', ['periode' => $period->report_year]) }}#period-form" aria-label="Edit periode {{ $period->report_year }}">
                                             <i class="bx bx-edit" aria-hidden="true"></i> Edit
                                         </a>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary copy-global-report-url" aria-label="Salin link global" title="Salin link global">
+                                            <i class="bx bx-copy" aria-hidden="true"></i> Salin
+                                        </button>
                                         @if ($globalPeriod?->id === $period->id)
                                             <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#tutup-link-periode-{{ $period->id }}" aria-label="Tutup link global periode {{ $period->report_year }}">
                                                 <i class="bx bx-link-alt" aria-hidden="true"></i> Tutup Link Global
@@ -87,25 +90,6 @@
                 </table>
             </div>
             @foreach ($periods as $period)
-                <div class="modal fade" id="lihat-periode-{{ $period->id }}" tabindex="-1" aria-labelledby="lihat-periode-title-{{ $period->id }}" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered" role="document">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="lihat-periode-title-{{ $period->id }}">Periode {{ $period->report_year }}</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                            </div>
-                            <div class="modal-body">
-                                <dl class="row mb-0">
-                                    <dt class="col-sm-5">Buka</dt><dd class="col-sm-7">{{ $period->opens_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</dd>
-                                    <dt class="col-sm-5">Tutup</dt><dd class="col-sm-7">{{ $period->closes_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</dd>
-                                    <dt class="col-sm-5">Status jadwal</dt><dd class="col-sm-7">{{ ['upcoming' => 'Belum buka', 'open' => 'Terbuka', 'closed' => 'Ditutup'][$period->stateAt(now())] }}</dd>
-                                    <dt class="col-sm-5">Link global</dt><dd class="col-sm-7">{{ $globalPeriod?->id === $period->id ? 'Aktif menuju periode ini' : 'Tidak menuju periode ini' }}</dd>
-                                </dl>
-                            </div>
-                            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Tutup</button></div>
-                        </div>
-                    </div>
-                </div>
                 @if ($globalPeriod?->id === $period->id)
                     <div class="modal fade" id="tutup-link-periode-{{ $period->id }}" tabindex="-1" aria-labelledby="tutup-link-title-{{ $period->id }}" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered" role="document">
@@ -134,17 +118,25 @@
     @if ($editingPeriod)
     document.getElementById('period-edit-heading').focus({preventScroll: true});
     @endif
-    document.getElementById('copy-global-report-url').addEventListener('click', async () => {
+    async function copyGlobalReportUrl(event) {
         const input = document.getElementById('global-report-url');
         const status = document.getElementById('global-report-url-status');
+        const button = event.currentTarget;
+        const label = button.innerHTML;
         status.hidden = false;
         try {
             await navigator.clipboard.writeText(input.value);
             status.textContent = 'Link pelaporan disalin.';
+            button.textContent = 'Tersalin';
+            setTimeout(() => { button.innerHTML = label; }, 2000);
         } catch {
             input.focus();
             input.select();
             status.textContent = 'Salin URL dari kolom di atas.';
         }
+    }
+    document.getElementById('copy-global-report-url').addEventListener('click', copyGlobalReportUrl);
+    document.querySelectorAll('.copy-global-report-url').forEach(button => {
+        button.addEventListener('click', copyGlobalReportUrl);
     });
 </script>

@@ -58,9 +58,11 @@ class MonitoringSekretariatController extends Controller
             ? $periods->firstWhere('id', (int) $request->old('edit_period_id'))
             : $periods->firstWhere('report_year', $request->query('periode'));
         $reportYears = $periods->pluck('report_year')->merge(range(now()->year, 2020))->unique()->sortDesc();
+        $profiles = Profile::with(['pic' => fn ($query) => $query->where('role', 4)->select('id', 'id_profile', 'name', 'email')])
+            ->orderBy('nama_lembaga')->get(['id', 'nama_lembaga']);
 
         return view('sekretariat.monitoring-evaluasi', compact(
-            'reports', 'stats', 'trainingCounts', 'accreditations', 'year', 'periods', 'globalPeriod', 'editingPeriod', 'reportYears',
+            'reports', 'stats', 'trainingCounts', 'accreditations', 'year', 'periods', 'globalPeriod', 'editingPeriod', 'reportYears', 'profiles',
         ));
     }
 

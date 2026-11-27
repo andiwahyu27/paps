@@ -523,8 +523,11 @@ class MonevAccessTest extends TestCase
         $this->post(route('monitoring-evaluasi.period.save'), $schedule + ['report_year' => 2026])->assertSessionHasNoErrors();
         $old = \App\Models\MonitoringReportingPeriod::global();
         $page = $this->get(route('monitoring-evaluasi'))->assertOk()
-            ->assertSeeText('Lihat')->assertSeeText('Edit')->assertSeeText('Tutup Link Global')
+            ->assertSeeText('Lihat')->assertSeeText('Edit')->assertSeeText('Salin')->assertSeeText('Tutup Link Global')
+            ->assertSeeText('Akses sebagai Lembaga')->assertSee('data-bs-target="#modalAksesLembaga"', false)
+            ->assertSee('bx-copy', false)
             ->assertSee(route('monitoring-evaluasi.period.close-global', $old));
+        $this->assertStringNotContainsString('id="lihat-periode-', $page->getContent());
         $this->assertSame(1, substr_count($page->getContent(), 'data-bs-target="#tutup-link-periode-'));
 
         $this->post(route('monitoring-evaluasi.period.save'), $schedule + ['report_year' => 2025])->assertSessionHasNoErrors();
