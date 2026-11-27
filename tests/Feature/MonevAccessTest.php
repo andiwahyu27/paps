@@ -486,7 +486,7 @@ class MonevAccessTest extends TestCase
         $this->post(route('monitoring-evaluasi.period.save'), $schedule + ['activate' => '1'])->assertSessionHasNoErrors();
         $period = \App\Models\MonitoringReportingPeriod::global();
         $this->get(route('monitoring-evaluasi', ['periode' => 2026]))->assertOk()
-            ->assertSeeText('Mengedit periode 2026')->assertSeeText('Edit Periode')
+            ->assertSeeText('Mengedit periode 2026')->assertSeeText('Edit')
             ->assertSee('id="period-activate" value="1" checked', false);
 
         $this->post(route('monitoring-evaluasi.period.save'), array_replace($schedule, [
@@ -512,6 +512,31 @@ class MonevAccessTest extends TestCase
             'report_year' => 2027, 'edit_period_id' => $period->id, 'activate' => '0',
         ]))->assertSessionHasErrors('report_year');
         $this->assertDatabaseMissing('monitoring_reporting_periods', ['report_year' => 2027]);
+    }
+
+    public function test_close_global_button_only_closes_the_selected_active_destination(): void
+    {
+        $secretariat = User::create(['name' => 'Sekretariat', 'role' => 2]);
+        $member = User::create(['name' => 'PIC', 'role' => 4]);
+        $this->actingAs($secretariat);
+        $schedule = ['opens_at' => '2026-11-11T08:00', 'closes_at' => '2026-11-11T16:00', 'activate' => '1'];
+        $this->post(route('monitoring-evaluasi.period.save'), $schedule + ['report_year' => 2026])->assertSessionHasNoErrors();
+        $old = \App\Models\MonitoringReportingPeriod::global();
+        $page = $this->get(route('monitoring-evaluasi'))->assertOk()
+            ->assertSeeText('Lihat')->assertSeeText('Edit')->assertSeeText('Tutup Link Global')
+            ->assertSee(route('monitoring-evaluasi.period.close-global', $old));
+        $this->assertSame(1, substr_count($page->getContent(), 'data-bs-target="#tutup-link-periode-'));
+
+        $this->post(route('monitoring-evaluasi.period.save'), $schedule + ['report_year' => 2025])->assertSessionHasNoErrors();
+        $this->post(route('monitoring-evaluasi.period.close-global', $old))->assertSessionHas('warning');
+        $this->assertSame(2025, \App\Models\MonitoringReportingPeriod::global()->report_year);
+
+        $active = \App\Models\MonitoringReportingPeriod::global();
+        $this->actingAs($member)->post(route('monitoring-evaluasi.period.close-global', $active))->assertForbidden();
+        $this->actingAs($secretariat)->post(route('monitoring-evaluasi.period.close-global', $active))
+            ->assertRedirect(route('monitoring-evaluasi'))->assertSessionHas('success');
+        $this->assertNull(\App\Models\MonitoringReportingPeriod::global());
+        $this->assertDatabaseHas('monitoring_reporting_periods', ['id' => $active->id, 'report_year' => 2025]);
     }
 
     public function test_secretariat_selects_a_pic_only_after_post_and_returns_to_monitoring(): void

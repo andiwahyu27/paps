@@ -107,6 +107,26 @@ class MonitoringSekretariatController extends Controller
         return redirect()->route('monitoring-evaluasi')->with('success', $outcome);
     }
 
+    public function closeGlobalLink(MonitoringReportingPeriod $period)
+    {
+        $closed = DB::transaction(function () use ($period) {
+            $settings = MonitoringReportingPeriod::settings()->lockForUpdate()->first();
+            if ($settings?->period_id != $period->id) {
+                return false;
+            }
+
+            MonitoringReportingPeriod::settings()->update(['period_id' => null]);
+            return true;
+        }, 3);
+
+        return redirect()->route('monitoring-evaluasi')->with(
+            $closed ? 'success' : 'warning',
+            $closed
+                ? 'Link global untuk periode ' . $period->report_year . ' ditutup. Jadwal dan laporan tetap tersimpan.'
+                : 'Tujuan link global telah berubah. Muat ulang halaman sebelum menutupnya.'
+        );
+    }
+
     private function filteredReports(Request $request)
     {
         $model = config('monev.use_normalized_reports') ? Monev::class : MonitoringReport::class;

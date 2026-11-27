@@ -66,12 +66,67 @@
                                 <td>{{ $period->opens_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
                                 <td>{{ $period->closes_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
                                 <td>{{ ['upcoming' => 'Belum buka', 'open' => 'Terbuka', 'closed' => 'Ditutup'][$period->stateAt(now())] }}</td>
-                                <td><a href="{{ route('monitoring-evaluasi', ['periode' => $period->report_year]) }}#period-form">Edit Periode</a></td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#lihat-periode-{{ $period->id }}" aria-label="Lihat periode {{ $period->report_year }}">
+                                            <i class="bx bx-show" aria-hidden="true"></i> Lihat
+                                        </button>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('monitoring-evaluasi', ['periode' => $period->report_year]) }}#period-form" aria-label="Edit periode {{ $period->report_year }}">
+                                            <i class="bx bx-edit" aria-hidden="true"></i> Edit
+                                        </a>
+                                        @if ($globalPeriod?->id === $period->id)
+                                            <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#tutup-link-periode-{{ $period->id }}" aria-label="Tutup link global periode {{ $period->report_year }}">
+                                                <i class="bx bx-link-alt" aria-hidden="true"></i> Tutup Link Global
+                                            </button>
+                                        @endif
+                                    </div>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
+            @foreach ($periods as $period)
+                <div class="modal fade" id="lihat-periode-{{ $period->id }}" tabindex="-1" aria-labelledby="lihat-periode-title-{{ $period->id }}" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="lihat-periode-title-{{ $period->id }}">Periode {{ $period->report_year }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                            </div>
+                            <div class="modal-body">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-5">Buka</dt><dd class="col-sm-7">{{ $period->opens_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</dd>
+                                    <dt class="col-sm-5">Tutup</dt><dd class="col-sm-7">{{ $period->closes_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</dd>
+                                    <dt class="col-sm-5">Status jadwal</dt><dd class="col-sm-7">{{ ['upcoming' => 'Belum buka', 'open' => 'Terbuka', 'closed' => 'Ditutup'][$period->stateAt(now())] }}</dd>
+                                    <dt class="col-sm-5">Link global</dt><dd class="col-sm-7">{{ $globalPeriod?->id === $period->id ? 'Aktif menuju periode ini' : 'Tidak menuju periode ini' }}</dd>
+                                </dl>
+                            </div>
+                            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Tutup</button></div>
+                        </div>
+                    </div>
+                </div>
+                @if ($globalPeriod?->id === $period->id)
+                    <div class="modal fade" id="tutup-link-periode-{{ $period->id }}" tabindex="-1" aria-labelledby="tutup-link-title-{{ $period->id }}" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered" role="document">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="tutup-link-title-{{ $period->id }}">Tutup Link Global Periode {{ $period->report_year }}?</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                                </div>
+                                <div class="modal-body">URL tetap tersedia, tetapi tidak mengarah ke periode pelaporan sampai tujuan baru diaktifkan. Jadwal dan laporan tetap tersimpan.</div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                                    <form method="POST" action="{{ route('monitoring-evaluasi.period.close-global', $period) }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-warning"><i class="bx bx-link-alt" aria-hidden="true"></i> Tutup Link Global</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            @endforeach
         @endif
     </div>
 </div>

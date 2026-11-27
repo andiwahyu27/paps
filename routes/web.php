@@ -71,6 +71,7 @@ Route::prefix('monitoring-akreditasi-pstk')->name('monitoring-akreditasi.')->gro
 
 Route::get('/monitoring-evaluasi', [MonitoringSekretariatController::class, 'index'])->name('monitoring-evaluasi');
 Route::post('/monitoring-evaluasi/periode', [MonitoringSekretariatController::class, 'savePeriod'])->name('monitoring-evaluasi.period.save');
+Route::post('/monitoring-evaluasi/periode/{period}/tutup-link-global', [MonitoringSekretariatController::class, 'closeGlobalLink'])->name('monitoring-evaluasi.period.close-global');
 Route::post('/monitoring-evaluasi/akses-lembaga', [MonitoringAksesLembagaController::class, 'store'])->name('monitoring-evaluasi.akses-lembaga');
 Route::get('/monitoring-evaluasi/export', [MonitoringSekretariatController::class, 'exportFiltered'])->middleware(['auth','is.sekretariat'])->name('monitoring-evaluasi.export-filtered');
 Route::get('/monitoring-evaluasi/{report}', [MonitoringSekretariatController::class, 'show'])->name('monitoring-evaluasi.detail');
