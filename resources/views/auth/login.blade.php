@@ -34,11 +34,13 @@
         <button class="btn btn-primary d-grid w-100" type="submit"><i class="fa fa-google"></i>Sign in</button>
     </div>
 </form> --}}
+{{--
 <div class="my-3">
     <a href="{{route('login.gojags', ['type' => 'sso'])}}" class="btn btn-primary w-100"><i class='bx bx-log-in-circle me-2' ></i><span>Masuk dengan SSO BPS</span></a>
 </div>
+--}}
 <div class="my-3">
-    <a href="{{route('login.gojags', ['type' => 'google'])}}" class="btn btn-outline-primary w-100"><i class="bx bxl-google me-2"></i><span>Masuk dengan Google</span></a>
+    <a href="{{route('login.gojags', ['type' => 'google'])}}" class="btn btn-primary w-100"><i class="bx bxl-google me-2"></i><span>Masuk dengan Google</span></a>
 </div>
 @if (session('error'))
     <div class="alert alert-danger" role="alert">
