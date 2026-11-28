@@ -289,7 +289,8 @@ class MonevAccessTest extends TestCase
         $this->withCookie('gojags_sso_state', 'state-uji')->get('/callback-gojags?' . http_build_query([
             'state' => 'state-uji', 'token' => $token,
         ]))->assertRedirect($global);
-        $this->get($global)->assertOk()->assertSeeText('11/11/2026 08:00 WIB');
+        $this->get($global)->assertForbidden()->assertSeeText('Di Luar Periode Pelaporan')
+            ->assertSeeText('11/11/2026 08:00 WIB');
         $this->travelTo(\Carbon\Carbon::parse('2026-11-11 08:00:00', 'Asia/Jakarta'));
         $this->get($global)->assertOk()->assertSeeText('Belum ada program terakreditasi');
     }
@@ -359,7 +360,7 @@ class MonevAccessTest extends TestCase
 
         $this->actingAs($member)->postJson(route('monitoring-akreditasi.store'), $draft)->assertUnprocessable()
             ->assertJsonFragment(['message' => 'Periode pelaporan belum dibuka.']);
-        $this->get($tokenUrl)->assertOk()->assertSeeText('Pelaporan dibuka pada');
+        $this->get($tokenUrl)->assertForbidden()->assertSeeText('Di Luar Periode Pelaporan')->assertSeeText('Pelaporan dibuka pada');
 
         $this->travelTo(\Carbon\Carbon::parse('2026-11-11 08:00:00', 'Asia/Jakarta'));
         $this->postJson(route('monitoring-akreditasi.store'), $draft)->assertOk()->assertJsonPath('edit_version', 2);
@@ -368,11 +369,11 @@ class MonevAccessTest extends TestCase
         $this->get($tokenUrl)->assertOk();
 
         $this->travelTo(\Carbon\Carbon::parse('2026-11-11 16:00:00', 'Asia/Jakarta'));
-        $this->get($global)->assertOk()->assertSeeText('11/11/2026 16:00 WIB')->assertSeeText('Lanjutkan Draf')
-            ->assertSeeText('Program Kosong')->assertSeeText('Belum dibuat')->assertDontSeeText('Program Lembaga Lain');
+        $this->get($global)->assertForbidden()->assertSeeText('Di Luar Periode Pelaporan')
+            ->assertSeeText('11/11/2026 16:00 WIB');
         $this->get(route('monitoring-akreditasi.edit', $saved))->assertOk()->assertSeeText('segera kirim')
             ->assertSee('<option value="Tidak" selected>Tidak</option>', false);
-        $this->get($tokenUrl)->assertOk()->assertSeeText('Pelaporan ditutup pada');
+        $this->get($tokenUrl)->assertForbidden()->assertSeeText('Di Luar Periode Pelaporan')->assertSeeText('Pelaporan ditutup pada');
         $this->postJson($tokenUrl . '/draft', $this->draftPayload(2))->assertUnprocessable();
         $this->postJson($tokenUrl . '/submit', $this->draftPayload(2))->assertUnprocessable();
         $this->postJson(route('monitoring-akreditasi.store'), $this->draftPayload(2))->assertUnprocessable();
@@ -399,7 +400,7 @@ class MonevAccessTest extends TestCase
         $this->putJson(route('monitoring-akreditasi.update', $saved), $draft)->assertUnprocessable();
         $this->get(route('monitoring-akreditasi.edit', $saved))->assertRedirect(route('monitoring-akreditasi.view', $saved));
         $this->get(route('monitoring-akreditasi.view', $saved))->assertOk()->assertDontSee(route('monitoring-akreditasi.edit', $saved));
-        $this->get($global)->assertOk()->assertSeeText('Lihat Laporan')->assertDontSeeText('Lanjutkan Draf');
+        $this->get($global)->assertForbidden()->assertSeeText('Di Luar Periode Pelaporan');
         $this->actingAs($secretariat)->post(route('monitoring-evaluasi.period.save'), [
             'report_year' => 2026, 'opens_at' => '2026-11-11T08:00', 'closes_at' => '2026-11-11T17:00',
         ])->assertSessionHasNoErrors();

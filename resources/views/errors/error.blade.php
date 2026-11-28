@@ -1,7 +1,7 @@
 @php
-    $code = isset($exception) && method_exists($exception, 'getStatusCode')
+    $code = $code ?? (isset($exception) && method_exists($exception, 'getStatusCode')
         ? $exception->getStatusCode()
-        : 500;
+        : 500);
     $titles = [
         403 => 'Forbidden',
         404 => 'Page Not Found',
@@ -10,7 +10,7 @@
         500 => 'Internal Server Error',
         503 => 'Service Unavailable',
     ];
-    $title = $titles[$code] ?? 'Error';
+    $title = $title ?? ($titles[$code] ?? 'Error');
     $messages = [
         403 => 'Anda tidak memiliki hak akses untuk membuka halaman ini.',
         404 => 'Halaman yang Anda cari tidak ditemukan atau telah dipindahkan.',
@@ -19,7 +19,7 @@
         500 => 'Terjadi kesalahan pada server. Silakan coba beberapa saat lagi.',
         503 => 'Layanan sedang tidak tersedia. Silakan coba beberapa saat lagi.',
     ];
-    $message = $messages[$code] ?? 'Terjadi kesalahan yang tidak terduga.';
+    $message = $message ?? ($messages[$code] ?? 'Terjadi kesalahan yang tidak terduga.');
     $isAuthenticated = auth()->check();
     $homeUrl = $isAuthenticated ? route('home') : route('login');
 @endphp

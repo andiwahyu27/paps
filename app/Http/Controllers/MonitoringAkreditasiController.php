@@ -33,6 +33,9 @@ class MonitoringAkreditasiController extends Controller
         $period = MonitoringReportingPeriod::global();
         $at = now();
         $state = $period?->stateAt($at);
+        if (in_array($state, ['upcoming', 'closed'], true)) {
+            return $this->outsidePeriod($period, $state);
+        }
         $profile = $this->service->profileForUser(auth()->id());
         $programs = collect();
         $notice = null;
@@ -280,12 +283,23 @@ class MonitoringAkreditasiController extends Controller
             return redirect()->route('monitoring-akreditasi.view', $report)->header('Cache-Control', 'no-store, private');
         }
         if (in_array($access, ['upcoming', 'closed'], true)) {
-            return response()->view('lembaga.monitoring-akreditasi.period', [
-                'period' => $period, 'state' => $access, 'reportsUrl' => route('monitoring-akreditasi.index', ['year' => $period->report_year]),
-            ])->header('Cache-Control', 'no-store, private');
+            return $this->outsidePeriod($period, $access);
         }
 
         return null;
+    }
+
+    private function outsidePeriod(MonitoringReportingPeriod $period, string $state)
+    {
+        $schedule = $state === 'upcoming' ? $period->opens_at : $period->closes_at;
+        $message = ($state === 'upcoming' ? 'Pelaporan dibuka pada ' : 'Pelaporan ditutup pada ')
+            . $schedule->timezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB.';
+
+        return response()->view('errors.error', [
+            'code' => 403,
+            'title' => 'Di Luar Periode Pelaporan',
+            'message' => $message,
+        ], 403)->header('Cache-Control', 'no-store, private');
     }
 
     private function submittedPayload(MonitoringReport|Monev $report): array
