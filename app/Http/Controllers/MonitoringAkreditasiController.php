@@ -315,13 +315,7 @@ class MonitoringAkreditasiController extends Controller
 
     private function editableAnswers(MonitoringReport|Monev $report): array
     {
-        $answers = $this->service->answersForReport($report);
-        if ($answers !== null || $report instanceof Monev) {
-            return $answers ?? [];
-        }
-        $version = $report->versions()->when($report->submitted_version, fn ($q) => $q->where('version', $report->submitted_version), fn ($q) => $q->latest('version'))->first()
-            ?: $report->versions()->latest('version')->first();
-        return $version?->answers ?? [];
+        return $this->service->currentAnswers($report);
     }
 
     private function saveDraft(Request $request, MonitoringReport|Monev $report, array $answers, string $channel): MonitoringReport|Monev

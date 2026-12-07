@@ -614,6 +614,42 @@ class MonevAccessTest extends TestCase
         return $report;
     }
 
+    public function test_edit_keeps_submitted_choices_when_normalized_answers_are_incomplete(): void
+    {
+        $report = $this->report();
+        $this->accreditProgram(1, 1, 'Statistik');
+        $report->versions()->where('version', 1)->firstOrFail()->update([
+            'answers' => [
+                'has_training' => 'Ya', 13 => 'Sesuai', 14 => ['Daring'],
+                15 => 'Memuaskan', 17 => ['Internal'], 18 => ['Widyaiswara'],
+            ],
+            'submitted_at' => now(),
+        ]);
+        $report->update(['status' => 'submitted', 'submitted_version' => 1, 'edit_version' => 2]);
+        $monev = app(\App\Services\MonitoringReportService::class)->ensureMonevReport($report);
+        $monev->update(['status' => 'submitted', 'edit_version' => 2]);
+        $question = DB::table('mt_pertanyaan')->where('kuesioner_id', $monev->kuesioner_id)
+            ->where('kode', '24')->value('id');
+        DB::table('tr_monev_jawaban')->insert([
+            'monev_id' => $monev->id, 'pertanyaan_id' => $question, 'text_value' => 'Jawaban lain',
+        ]);
+
+        $response = $this->actingAs($this->member(1))->get(route('monitoring-akreditasi.edit', $report));
+        $response->assertOk()->assertSee('name="answers[14][]"', false);
+        $this->assertMatchesRegularExpression('/<option value="Sesuai"\s+selected>/', $response->getContent());
+        $this->assertMatchesRegularExpression('/<option value="Memuaskan"\s+selected>/', $response->getContent());
+        $this->assertMatchesRegularExpression('/value="Daring"\s+checked/', $response->getContent());
+
+        config(['monev.use_normalized_reports' => true]);
+        $normalizedResponse = $this->get(route('monitoring-akreditasi.edit', $monev));
+        $normalizedResponse->assertOk();
+        $this->assertMatchesRegularExpression('/<option value="Sesuai"\s+selected>/', $normalizedResponse->getContent());
+        $this->assertMatchesRegularExpression('/value="Daring"\s+checked/', $normalizedResponse->getContent());
+
+        Schema::drop('monitoring_reports');
+        $this->assertSame('Jawaban lain', app(\App\Services\MonitoringReportService::class)->currentAnswers($monev)[24]);
+    }
+
     public function test_link_submit_records_member_and_reopens_numeric_and_choice_answers(): void
     {
         config(['monev.use_normalized_reports' => true]);

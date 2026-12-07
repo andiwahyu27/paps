@@ -436,7 +436,7 @@ class MonitoringReportService
         foreach ($monev->answers as $answer) {
             $code = $answer->question->kode;
             $numericValue = $answer->question->tipe_pertanyaan === 'integer' && $answer->numeric_value !== null
-                ? preg_replace('/\.0+$/', '', (string) $answer->numeric_value)
+                ? (int) $answer->numeric_value
                 : $answer->numeric_value;
             if ($code === '12a' || $code === '12b') {
                 $answers['12'][substr($code, 2) === 'a' ? 'internal' : 'external'] = $numericValue;
@@ -450,6 +450,19 @@ class MonitoringReportService
             }
         }
         return $answers;
+    }
+
+    public function currentAnswers(MonitoringReport|Monev $report): array
+    {
+        $legacy = $report instanceof Monev && $report->legacy_report_id && Schema::hasTable('monitoring_reports')
+            ? MonitoringReport::find($report->legacy_report_id)
+            : ($report instanceof MonitoringReport ? $report : null);
+        if ($legacy && $legacy->edit_version === $report->edit_version) {
+            $version = $legacy->versions()->latest('version')->first();
+            if ($version) return $version->answers ?? [];
+        }
+
+        return $this->answersForReport($report) ?? [];
     }
 
     public function resetAnswers(MonitoringReport $report, int $userId): MonitoringReport

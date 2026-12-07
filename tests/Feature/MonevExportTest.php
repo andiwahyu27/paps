@@ -135,10 +135,10 @@ class MonevExportTest extends TestCase
         }
 
         $answers = app(MonitoringReportService::class)->answersForReport($report);
-        $this->assertSame('25', $answers['10']);
-        $this->assertSame('25', $answers['11']);
-        $this->assertSame('25', $answers['12']['internal']);
-        $this->assertSame('0', $answers['12']['external']);
+        $this->assertSame(25, $answers['10']);
+        $this->assertSame(25, $answers['11']);
+        $this->assertSame(25, $answers['12']['internal']);
+        $this->assertSame(0, $answers['12']['external']);
     }
 
     public function test_non_secretariat_cannot_export(): void

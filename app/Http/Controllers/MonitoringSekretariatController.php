@@ -239,14 +239,12 @@ class MonitoringSekretariatController extends Controller
 
     private function reportAnswers(MonitoringReport|Monev $report): array
     {
-        $answers = $this->monitoring->answersForReport($report);
-        if ($report instanceof MonitoringReport) {
-            return $answers ?? $report->versions()->latest('version')->first()?->answers ?? [];
-        }
+        $answers = $this->monitoring->currentAnswers($report);
+        if ($report instanceof MonitoringReport) return $answers;
 
         $identity = $report->identity_snapshot;
         $accreditation = $report->accreditation_snapshot;
-        return ($answers ?? []) + [
+        return $answers + [
             1 => data_get($identity, 'nama_lembaga', $report->profile?->nama_lembaga),
             2 => data_get($identity, 'nama_program', $report->jenisPengajuan?->nama),
             3 => data_get($identity, 'alamat_lembaga', data_get($identity, 'alamat')),
