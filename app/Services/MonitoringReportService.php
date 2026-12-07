@@ -259,7 +259,7 @@ class MonitoringReportService
     {
         $monev = $this->ensureMonevReport($report);
         if (!$monev) return null;
-        $monev->fill(['status' => $report->status === 'submitted' ? 'submitted' : 'draft', 'edit_version' => $report->edit_version]);
+        $monev->fill(['status' => $report->status, 'edit_version' => $report->edit_version]);
         if ($submission) {
             $monev->submitted_by = $submission->submitted_by;
             $monev->submitted_at = $submission->submitted_at;

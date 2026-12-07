@@ -614,6 +614,37 @@ class MonevAccessTest extends TestCase
         return $report;
     }
 
+    public function test_opening_edit_does_not_change_submitted_status(): void
+    {
+        $report = $this->report();
+        $this->accreditProgram(1, 1, 'Statistik');
+        $report->update(['status' => 'submitted', 'submitted_version' => 1, 'edit_version' => 2]);
+        $monev = app(\App\Services\MonitoringReportService::class)->ensureMonevReport($report);
+        $monev->update(['status' => 'submitted', 'edit_version' => 2]);
+
+        $this->actingAs($this->member(1))->get(route('monitoring-akreditasi.edit', $report))->assertOk();
+        $this->assertSame('submitted', $report->fresh()->status);
+        $this->assertSame(2, $report->edit_version);
+        $this->assertSame('submitted', $monev->fresh()->status);
+
+        config(['monev.use_normalized_reports' => true]);
+        $this->get(route('monitoring-akreditasi.edit', $monev))->assertOk();
+        $this->assertSame('submitted', $monev->fresh()->status);
+        $this->assertSame(2, $monev->edit_version);
+
+        app(\App\Services\MonitoringReportService::class)->saveDraft($report, [24 => 'Revisi'], 1, 'account', 2);
+        $this->assertSame('revision_draft', $report->fresh()->status);
+        $this->assertSame('revision_draft', $monev->fresh()->status);
+
+        $migration = require database_path('migrations/2026_12_07_000001_restore_monev_revision_status.php');
+        $monev->update(['status' => 'draft', 'submitted_at' => null]);
+        $migration->up();
+        $this->assertSame('draft', $monev->fresh()->status);
+        $monev->update(['submitted_at' => now()]);
+        $migration->up();
+        $this->assertSame('revision_draft', $monev->fresh()->status);
+    }
+
     public function test_edit_keeps_submitted_choices_when_normalized_answers_are_incomplete(): void
     {
         $report = $this->report();
