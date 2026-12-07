@@ -435,12 +435,15 @@ class MonitoringReportService
         $answers = [];
         foreach ($monev->answers as $answer) {
             $code = $answer->question->kode;
+            $numericValue = $answer->question->tipe_pertanyaan === 'integer' && $answer->numeric_value !== null
+                ? preg_replace('/\.0+$/', '', (string) $answer->numeric_value)
+                : $answer->numeric_value;
             if ($code === '12a' || $code === '12b') {
-                $answers['12'][substr($code, 2) === 'a' ? 'internal' : 'external'] = $answer->numeric_value;
+                $answers['12'][substr($code, 2) === 'a' ? 'internal' : 'external'] = $numericValue;
             } elseif ($code === '23a') {
                 $answers['23_keterangan'] = $answer->text_value;
             } elseif ($answer->numeric_value !== null) {
-                $answers[$code] = $answer->numeric_value;
+                $answers[$code] = $numericValue;
             } elseif ($answer->text_value !== null) {
                 $decoded = json_decode($answer->text_value, true);
                 $answers[$code] = is_array($decoded) ? $decoded : $answer->text_value;

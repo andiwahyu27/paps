@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\MonitoringReport;
 use App\Models\User;
+use App\Services\MonitoringReportService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -113,6 +114,31 @@ class MonevExportTest extends TestCase
         $this->assertSame('Tatap muka, Daring', $answers['14']);
         $this->assertSame("'=HYPERLINK(\"evil\")", $answers['24']);
         $this->assertSame('draft', $rows[1][3]);
+    }
+
+    public function test_integer_answers_are_read_without_decimal_places(): void
+    {
+        $report = $this->fixture();
+        $monevId = DB::table('tr_monev')->where('legacy_report_id', $report->id)->value('id');
+        $questionnaireId = DB::table('tr_monev')->where('id', $monevId)->value('kuesioner_id');
+        $questionId = DB::table('mt_pertanyaan')->insertGetId([
+            'kuesioner_id' => $questionnaireId, 'kode' => '10', 'blok' => 'uji',
+            'pertanyaan' => 'Jumlah pelatihan', 'tipe_pertanyaan' => 'integer', 'order_number' => 1,
+        ]);
+        DB::table('tr_monev_jawaban')->insert([
+            'monev_id' => $monevId, 'pertanyaan_id' => $questionId, 'numeric_value' => '25.00000000',
+        ]);
+        foreach (['11' => '25.00000000', '12a' => '25.00000000', '12b' => '0.00000000'] as $code => $value) {
+            $id = DB::table('mt_pertanyaan')->where('kuesioner_id', $questionnaireId)->where('kode', $code)->value('id');
+            DB::table('tr_monev_jawaban')->where('monev_id', $monevId)->where('pertanyaan_id', $id)
+                ->update(['numeric_value' => $value]);
+        }
+
+        $answers = app(MonitoringReportService::class)->answersForReport($report);
+        $this->assertSame('25', $answers['10']);
+        $this->assertSame('25', $answers['11']);
+        $this->assertSame('25', $answers['12']['internal']);
+        $this->assertSame('0', $answers['12']['external']);
     }
 
     public function test_non_secretariat_cannot_export(): void
