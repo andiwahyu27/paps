@@ -586,6 +586,7 @@
 
         async function saveDraft() {
             if (saving) return false;
+            if (!dirty && form.querySelector('[name=edit_version]')) return true;
             // Draf boleh disimpan sebagian; validasi lengkap dilakukan saat kirim.
             saving = true;
             setSaveStatus('Menyimpan draf…', 'saving');

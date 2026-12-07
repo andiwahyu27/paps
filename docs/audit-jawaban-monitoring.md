@@ -14,7 +14,9 @@ Form akun dan link sekretariat memakai pembaca jawaban yang sama di `MonitoringA
 
 Sebelumnya pembaca form mengambil `tr_monev_jawaban` lebih dulu. Bila hanya sebagian pertanyaan tersinkron, hasil parsial dianggap lengkap. Nilai pilihan dalam JSON versi laporan masih ada, tetapi dropdown pada form tampil kosong. Penyimpanan draf berikutnya dapat menulis ulang jawaban parsial itu.
 
-`currentAnswers` kini memakai JSON versi terbaru selama nomor `edit_version` laporan lama dan Monev masih sama. Setelah Monev diedit sendiri, nomor versi berubah dan jawaban aktif Monev kembali menjadi sumber utama. Pembaca detail dan ekspor sekretariat memakai aturan yang sama. Jika tabel lama telah dihapus, pembaca langsung memakai tabel Monev.
+`currentAnswers` kini menggabungkan jawaban versi terbaru dan jawaban Monev selama nomor `edit_version` keduanya masih sama. Nilai versi lama didahulukan, sedangkan pertanyaan yang tidak ada di versi lama dilengkapi dari Monev. Jika pertanyaan penyaring tidak ada, nilainya diturunkan dari jumlah pelatihan. Setelah Monev diedit sendiri, nomor versi berubah dan jawaban aktif Monev kembali menjadi sumber utama. Pembaca detail dan ekspor sekretariat memakai aturan yang sama. Jika tabel lama telah dihapus, pembaca langsung memakai tabel Monev.
+
+Navigasi blok sebelumnya selalu menyimpan draf, walaupun pengguna hanya menekan Next tanpa mengubah jawaban. Penyimpanan itu dapat menimpa data ketika form lama terisi sebagian. Sekarang navigasi tanpa perubahan tidak menulis draf dan tidak menaikkan `edit_version`.
 
 ## Audit migrasi
 

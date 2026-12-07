@@ -620,8 +620,8 @@ class MonevAccessTest extends TestCase
         $this->accreditProgram(1, 1, 'Statistik');
         $report->versions()->where('version', 1)->firstOrFail()->update([
             'answers' => [
-                'has_training' => 'Ya', 13 => 'Sesuai', 14 => ['Daring'],
-                15 => 'Memuaskan', 17 => ['Internal'], 18 => ['Widyaiswara'],
+                10 => 1, 13 => 'Sesuai', 14 => ['Daring'],
+                15 => 'Memuaskan', 17 => ['Internal'], 18 => ['Widyaiswara'], 23 => 'Ada',
             ],
             'submitted_at' => now(),
         ]);
@@ -633,18 +633,38 @@ class MonevAccessTest extends TestCase
         DB::table('tr_monev_jawaban')->insert([
             'monev_id' => $monev->id, 'pertanyaan_id' => $question, 'text_value' => 'Jawaban lain',
         ]);
+        foreach (['22' => 'Puas', '23a' => 'Tindak lanjut tetap tersimpan'] as $code => $value) {
+            $question = DB::table('mt_pertanyaan')->where('kuesioner_id', $monev->kuesioner_id)
+                ->where('kode', $code)->value('id');
+            DB::table('tr_monev_jawaban')->insert([
+                'monev_id' => $monev->id, 'pertanyaan_id' => $question, 'text_value' => $value,
+            ]);
+        }
 
         $response = $this->actingAs($this->member(1))->get(route('monitoring-akreditasi.edit', $report));
         $response->assertOk()->assertSee('name="answers[14][]"', false);
         $this->assertMatchesRegularExpression('/<option value="Sesuai"\s+selected>/', $response->getContent());
         $this->assertMatchesRegularExpression('/<option value="Memuaskan"\s+selected>/', $response->getContent());
+        $this->assertMatchesRegularExpression('/<option value="Puas"\s+selected>/', $response->getContent());
         $this->assertMatchesRegularExpression('/value="Daring"\s+checked/', $response->getContent());
+        $this->assertStringContainsString('Tindak lanjut tetap tersimpan</textarea>', $response->getContent());
+        $this->assertStringContainsString('<option value="Ya" selected>', $response->getContent());
+        $this->assertMatchesRegularExpression('/class="form-control answer-field mt-2 "\s+id="answer-23-detail"/', $response->getContent());
 
         config(['monev.use_normalized_reports' => true]);
         $normalizedResponse = $this->get(route('monitoring-akreditasi.edit', $monev));
         $normalizedResponse->assertOk();
         $this->assertMatchesRegularExpression('/<option value="Sesuai"\s+selected>/', $normalizedResponse->getContent());
         $this->assertMatchesRegularExpression('/value="Daring"\s+checked/', $normalizedResponse->getContent());
+
+        $answers = app(\App\Services\MonitoringReportService::class)->currentAnswers($monev);
+        $this->putJson(route('monitoring-akreditasi.update', $monev), [
+            'jenis_pengajuan_id' => 1, 'report_year' => 2026, 'edit_version' => 2,
+            'answers' => $answers,
+        ])->assertOk();
+        $saved = app(\App\Services\MonitoringReportService::class)->answersForReport($monev->fresh());
+        $this->assertSame('Puas', $saved[22]);
+        $this->assertSame('Tindak lanjut tetap tersimpan', $saved['23_keterangan']);
 
         Schema::drop('monitoring_reports');
         $this->assertSame('Jawaban lain', app(\App\Services\MonitoringReportService::class)->currentAnswers($monev)[24]);

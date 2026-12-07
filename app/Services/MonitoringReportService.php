@@ -454,15 +454,20 @@ class MonitoringReportService
 
     public function currentAnswers(MonitoringReport|Monev $report): array
     {
+        $normalized = $this->answersForReport($report) ?? [];
         $legacy = $report instanceof Monev && $report->legacy_report_id && Schema::hasTable('monitoring_reports')
             ? MonitoringReport::find($report->legacy_report_id)
             : ($report instanceof MonitoringReport ? $report : null);
         if ($legacy && $legacy->edit_version === $report->edit_version) {
             $version = $legacy->versions()->latest('version')->first();
-            if ($version) return $version->answers ?? [];
+            if ($version) {
+                $answers = array_replace_recursive($normalized, $version->answers ?? []);
+                $answers['has_training'] ??= (int) ($answers[10] ?? 0) > 0 ? 'Ya' : 'Tidak';
+                return $answers;
+            }
         }
 
-        return $this->answersForReport($report) ?? [];
+        return $normalized;
     }
 
     public function resetAnswers(MonitoringReport $report, int $userId): MonitoringReport
